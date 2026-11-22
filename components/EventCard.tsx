@@ -392,7 +392,7 @@ export default function EventCard({
                             )}
 
                             {event.showParticipants !== false && event.chatEnabled !== false && (
-                                myRegistration?.status === "approved" ? (
+                                myRegistration?.status === "approved" || currentMemberLevel === "equipe" ? (
                                     <EventChat
                                         eventId={event.id}
                                         currentUserId={currentMemberId}
