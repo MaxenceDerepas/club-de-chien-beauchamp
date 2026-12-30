@@ -71,6 +71,21 @@ const LEVEL_COLORS: Record<MemberLevel, string> = {
     equipe: "#f5d957",
 };
 
+const LEVEL_ORDER: MemberLevel[] = [
+    "chiot",
+    "premier_cours",
+    "ruban_violet",
+    "ring",
+    "ruban_bleu",
+    "ruban_blanc",
+    "ruban_rouge",
+    "ruban_noir",
+    "equipe",
+];
+
+type SortKey = "dog" | "member" | "level";
+type SortDir = "asc" | "desc";
+
 function getMembershipStatus(member: MemberItem): "ok" | "expiring" | "expired" {
     const referenceDate = member.renewalDate || member.registrationDate;
     if (!member.membershipActive || !referenceDate) return "ok";
@@ -126,6 +141,17 @@ export default function MembersTableWithEmail({ members }: Props) {
     const [accessFilter, setAccessFilter] = useState<AccessFilter>("all");
     const [levelFilter, setLevelFilter] = useState<MemberLevel | "all">("all");
     const [subscriptionFilter, setSubscriptionFilter] = useState<SubscriptionFilter>("all");
+    const [sortKey, setSortKey] = useState<SortKey>("dog");
+    const [sortDir, setSortDir] = useState<SortDir>("asc");
+
+    function handleSort(key: SortKey) {
+        if (sortKey === key) {
+            setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+        } else {
+            setSortKey(key);
+            setSortDir("asc");
+        }
+    }
 
     const filteredMembers = useMemo(() => {
         const q = search.trim().toLowerCase();
@@ -156,6 +182,24 @@ export default function MembersTableWithEmail({ members }: Props) {
             return haystack.includes(q);
         });
     }, [members, search, statusFilter, accessFilter, levelFilter, subscriptionFilter]);
+
+    const sortedMembers = useMemo(() => {
+        const sorted = [...filteredMembers];
+        const dir = sortDir === "asc" ? 1 : -1;
+        sorted.sort((a, b) => {
+            switch (sortKey) {
+                case "dog":
+                    return dir * a.dogName.localeCompare(b.dogName, "fr");
+                case "member":
+                    return dir * `${a.lastName} ${a.firstName}`.localeCompare(`${b.lastName} ${b.firstName}`, "fr");
+                case "level":
+                    return dir * (LEVEL_ORDER.indexOf(a.level) - LEVEL_ORDER.indexOf(b.level));
+                default:
+                    return 0;
+            }
+        });
+        return sorted;
+    }, [filteredMembers, sortKey, sortDir]);
 
     const selectableMembers = useMemo(
         () => members.filter((member) => member.email?.trim()),
@@ -296,9 +340,15 @@ export default function MembersTableWithEmail({ members }: Props) {
                         <tr>
                             <th></th>
                             <th>N°</th>
-                            <th>Adhérent</th>
-                            <th>Chien</th>
-                            <th>Niveau</th>
+                            <th className={styles.sortableHeader} onClick={() => handleSort("member")}>
+                                Adhérent {sortKey === "member" ? (sortDir === "asc" ? "▲" : "▼") : "⇅"}
+                            </th>
+                            <th className={styles.sortableHeader} onClick={() => handleSort("dog")}>
+                                Chien {sortKey === "dog" ? (sortDir === "asc" ? "▲" : "▼") : "⇅"}
+                            </th>
+                            <th className={styles.sortableHeader} onClick={() => handleSort("level")}>
+                                Niveau {sortKey === "level" ? (sortDir === "asc" ? "▲" : "▼") : "⇅"}
+                            </th>
                             <th>Contact</th>
                             <th>Adhésion</th>
                             <th>Accès adhérent</th>
@@ -306,14 +356,14 @@ export default function MembersTableWithEmail({ members }: Props) {
                         </tr>
                     </thead>
                     <tbody>
-                        {filteredMembers.length === 0 ? (
+                        {sortedMembers.length === 0 ? (
                             <tr>
                                 <td colSpan={9} className={styles.emptyRow}>
                                     Aucun adhérent ne correspond aux filtres.
                                 </td>
                             </tr>
                         ) : null}
-                        {filteredMembers.map((member) => (
+                        {sortedMembers.map((member) => (
                             <tr key={member.id}>
                                 <td>
                                     <div className={styles.tableAvatar}>

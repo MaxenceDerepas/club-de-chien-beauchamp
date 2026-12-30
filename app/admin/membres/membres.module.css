@@ -108,6 +108,17 @@
     font-weight: 800;
 }
 
+.sortableHeader {
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+    transition: color 0.15s;
+}
+
+.sortableHeader:hover {
+    color: #06607b;
+}
+
 .table td {
     color: #355060;
     font-size: 0.96rem;
